@@ -1,0 +1,5 @@
+This project is licensed under the Apache License, Version 2.0.
+
+Third-party code:
+- AdbMdns.kt is adapted from Shizuku (Apache License 2.0).
+- Built on libadb-android, Conscrypt and sun-security-android (see app/build.gradle.kts).
