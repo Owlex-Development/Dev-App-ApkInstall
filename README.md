@@ -1,10 +1,12 @@
-# Dev-App-ApkInstall
+# Owlex ApkInstall
 
 Android app that installs APK files on the device it runs on, using a local wireless-debugging (ADB) connection.
 
 - Supports `.apk`, `.apks`, `.apkm`, `.xapk` and `.obb`
 - Minimum Android version: 11 (API 30)
 - Language: Kotlin
+- Package: `com.owlex.apkinstall`
+- Design system: same as Owlex Manager (flat colors, Comic Neue, capsule controls; Sky palette in light mode, Dark palette in night mode)
 
 ## Build
 

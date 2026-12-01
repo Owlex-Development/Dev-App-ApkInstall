@@ -79,10 +79,10 @@ jobs:
             echo "ANDROID_KEYSTORE_BASE64 secret is not set" >&2
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > app/anyapk-release.keystore
+          echo "$KEYSTORE_BASE64" | base64 -d > app/apkinstall-release.keystore
           umask 077
           cat > keystore.properties <<EOF
-          storeFile=anyapk-release.keystore
+          storeFile=apkinstall-release.keystore
           storePassword=${STORE_PASSWORD}
           keyAlias=${KEY_ALIAS}
           keyPassword=${KEY_PASSWORD}
@@ -111,7 +111,7 @@ jobs:
             case "$src" in *-unsigned*) continue;; esac
             abi=$(basename "$src"); abi=${abi#app-}; abi=${abi%release.apk}
             abi=${abi%-}; abi=${abi:-universal}
-            cp "$src" "release/anyapk-${{ needs.version.outputs.version }}-${abi}.apk"
+            cp "$src" "release/apkinstall-${{ needs.version.outputs.version }}-${abi}.apk"
             staged=$((staged + 1))
           done
           if [ "$staged" -eq 0 ]; then
@@ -129,7 +129,7 @@ jobs:
 
       - name: Clean up signing material
         if: always()
-        run: rm -f app/anyapk-release.keystore keystore.properties
+        run: rm -f app/apkinstall-release.keystore keystore.properties
 
   release:
     needs: [version, build]
@@ -150,4 +150,4 @@ jobs:
           name: ${{ github.ref_name }}
           generate_release_notes: true
           files: |
-            release/anyapk-${{ needs.version.outputs.version }}-*.apk
+            release/apkinstall-${{ needs.version.outputs.version }}-*.apk

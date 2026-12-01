@@ -2,7 +2,8 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:background="@color/bg">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -28,7 +29,7 @@
             android:textStyle="bold"
             android:layout_marginBottom="8dp" />
 
-        <com.google.android.material.switchmaterial.SwitchMaterial
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/autoUpdateSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -71,7 +72,7 @@
             android:layout_marginBottom="16dp"
             android:layout_marginStart="8dp" />
 
-        <com.google.android.material.switchmaterial.SwitchMaterial
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/useDeviceIpSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -155,6 +156,7 @@
 
         <!-- Check for Updates Button -->
         <Button
+            style="@style/Widget.App.Button.Outlined"
             android:id="@+id/checkUpdateButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

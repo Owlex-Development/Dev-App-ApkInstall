@@ -14,13 +14,13 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.anyapk.installer"
+    namespace = "com.owlex.apkinstall"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.anyapk.installer"
+        applicationId = "com.owlex.apkinstall"
         minSdk = 30  // Android 11 - Required for Wireless Debugging
-        // Android 11 behaviours. anyapk is sideloaded, so there is no Play targetSdk
+        // Android 11 behaviours. ApkInstall is sideloaded, so there is no Play targetSdk
         // floor to satisfy, and staying here keeps the pairing foreground service off
         // the API 34 typed-FGS rules (which need a declared type plus a matching
         // permission). Raising this means revisiting PairingInputService and the
@@ -31,14 +31,14 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // anyapk ships no translations of its own; this drops the ~80 locales that
+        // ApkInstall ships no translations of its own; this drops the ~80 locales that
         // AppCompat and Material carry for their handful of framework strings.
         resourceConfigurations += listOf("en")
     }
 
     signingConfigs {
         create("release") {
-            storeFile = file(keystoreProperties.getProperty("storeFile") ?: "anyapk-release.keystore")
+            storeFile = file(keystoreProperties.getProperty("storeFile") ?: "apkinstall-release.keystore")
             storePassword = keystoreProperties.getProperty("storePassword")
             keyAlias = keystoreProperties.getProperty("keyAlias")
             keyPassword = keystoreProperties.getProperty("keyPassword")
@@ -87,7 +87,7 @@ android {
     }
 
     lint {
-        // anyapk is released as a sideloaded APK on GitHub and could not be listed on
+        // ApkInstall is released as a sideloaded APK on GitHub and could not be listed on
         // Play regardless (it requests WRITE_SECURE_SETTINGS and installs packages), so
         // the Play targetSdk floor does not apply. See the targetSdk comment above.
         disable += "ExpiredTargetSdkVersion"

@@ -5,7 +5,8 @@
     <item
         android:id="@+id/action_settings"
         android:title="Settings"
-        android:icon="@android:drawable/ic_menu_preferences"
+        android:icon="@drawable/ix_linear_setting_2"
+        app:iconTint="@color/ink"
         app:showAsAction="always" />
 
 </menu>

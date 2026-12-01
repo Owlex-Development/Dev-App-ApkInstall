@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">anyapk</string>
+    <string name="app_name">Owlex ApkInstall</string>
     <string name="status_checking">Checking ADB connection status…</string>
     <string name="btn_connected">Connected</string>
     <string name="btn_waiting">Waiting…</string>

@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Sky palette (light). Flat colors only: no gradients, no shadows. -->
+    <color name="bg">#FFD3DCE6</color>
+    <color name="panel">#FFE8EEF5</color>
+    <color name="panel_border">#FFF5F8FC</color>
+    <color name="bar">#FFF3F7FC</color>
+    <color name="ink">#FF101722</color>
+    <color name="on_ink">#FFFFFFFF</color>
+    <color name="muted">#FF4B5868</color>
+    <color name="line">#FFC2CDDA</color>
+    <color name="stroke">#FF717D8D</color>
+    <color name="accent">#FF0B5FA5</color>
+    <color name="error">#FFDC2626</color>
+    <color name="error_container">#FFFEE2E2</color>
 </resources>

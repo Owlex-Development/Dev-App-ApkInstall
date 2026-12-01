@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="radius_card">24dp</dimen>
+    <dimen name="radius_field">28dp</dimen>
+    <dimen name="radius_dialog">24dp</dimen>
+    <dimen name="min_touch">44dp</dimen>
+    <dimen name="spacing_md">12dp</dimen>
+</resources>

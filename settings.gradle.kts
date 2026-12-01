@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "anyapk"
+rootProject.name = "ApkInstall"
 include(":app")
