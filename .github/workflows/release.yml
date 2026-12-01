@@ -67,7 +67,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v3
 
-      - name: Decode signing keystore
+      - name: Prepare signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -75,12 +75,22 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "${KEYSTORE_BASE64:-}" ]; then
-            echo "ANDROID_KEYSTORE_BASE64 secret is not set" >&2
-            exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 -d > app/apkinstall-release.keystore
           umask 077
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > app/apkinstall-release.keystore
+          else
+            # No signing secrets configured: sign with a throw-away key so the build can
+            # still be installed. Updates over a previous release will be refused by
+            # Android until the four ANDROID_* secrets are added.
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; signing with a temporary key"
+            STORE_PASSWORD="$(openssl rand -hex 16)"
+            KEY_PASSWORD="$STORE_PASSWORD"
+            KEY_ALIAS="temporary"
+            keytool -genkeypair -keystore app/apkinstall-release.keystore \
+              -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+              -dname "CN=Owlex ApkInstall"
+          fi
           cat > keystore.properties <<EOF
           storeFile=apkinstall-release.keystore
           storePassword=${STORE_PASSWORD}
