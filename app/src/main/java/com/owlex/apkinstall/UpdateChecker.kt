@@ -27,11 +27,31 @@ object UpdateChecker {
         val publishedAt: String
     )
 
+    /** What a check found. A failed check is not the same thing as being up to date. */
+    sealed class CheckResult {
+        data class Available(val info: UpdateInfo) : CheckResult()
+        object UpToDate : CheckResult()
+        data class Failed(val reason: String) : CheckResult()
+    }
+
+    /** The update on offer, or null when there is none or the check failed. */
+    suspend fun checkForUpdate(context: Context): UpdateInfo? =
+        (check(context) as? CheckResult.Available)?.info
+
+    private fun describeFailure(e: Exception): String = when (e) {
+        is java.net.SocketTimeoutException ->
+            "GitHub did not answer in time. Check your internet connection or try another network."
+        is java.net.UnknownHostException ->
+            "No internet connection (could not resolve GitHub)."
+        is java.net.ConnectException ->
+            "Could not connect to GitHub. Check your internet connection or try another network."
+        else -> "${e.javaClass.simpleName}: ${e.message ?: "unknown error"}"
+    }
+
     /**
-     * Checks if a new version is available on GitHub
-     * @return UpdateInfo if an update is available, null otherwise
+     * Checks GitHub for a newer version, and says why when it could not.
      */
-    suspend fun checkForUpdate(context: Context): UpdateInfo? = withContext(Dispatchers.IO) {
+    suspend fun check(context: Context): CheckResult = withContext(Dispatchers.IO) {
         try {
             val currentVersionName = getCurrentVersionName(context)
 
@@ -50,7 +70,13 @@ object UpdateChecker {
             val responseCode = connection.responseCode
             if (responseCode != HttpURLConnection.HTTP_OK) {
                 AppLog.e(TAG, "Failed to check for updates. Response code: $responseCode")
-                return@withContext null
+                return@withContext CheckResult.Failed(
+                    if (responseCode == 403 || responseCode == 429) {
+                        "GitHub is limiting requests from this network (HTTP $responseCode). Try again later."
+                    } else {
+                        "GitHub answered with HTTP $responseCode."
+                    }
+                )
             }
 
             val response = BufferedReader(InputStreamReader(connection.inputStream)).use {
@@ -81,7 +107,7 @@ object UpdateChecker {
 
             if (apkUrl == null) {
                 AppLog.e(TAG, "No APK file found in latest release")
-                return@withContext null
+                return@withContext CheckResult.Failed("The latest release has no APK for this device.")
             }
 
             // Compare the version *names*. The installed versionCode cannot be used here:
@@ -93,20 +119,22 @@ object UpdateChecker {
 
                 AppLog.d(TAG, "Update available! $currentVersionName -> $latestVersionName")
 
-                return@withContext UpdateInfo(
-                    versionName = latestVersionName,
-                    downloadUrl = apkUrl,
-                    releaseNotes = releaseNotes,
-                    publishedAt = publishedAt
+                return@withContext CheckResult.Available(
+                    UpdateInfo(
+                        versionName = latestVersionName,
+                        downloadUrl = apkUrl,
+                        releaseNotes = releaseNotes,
+                        publishedAt = publishedAt
+                    )
                 )
             } else {
                 AppLog.d(TAG, "App is up to date")
-                return@withContext null
+                return@withContext CheckResult.UpToDate
             }
 
         } catch (e: Exception) {
             AppLog.e(TAG, "Error checking for updates", e)
-            return@withContext null
+            return@withContext CheckResult.Failed(describeFailure(e))
         }
     }
 

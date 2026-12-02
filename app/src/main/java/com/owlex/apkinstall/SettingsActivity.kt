@@ -198,15 +198,17 @@ class SettingsActivity : AppCompatActivity() {
         checkUpdateButton.text = "Checking..."
 
         lifecycleScope.launch {
-            val updateInfo = UpdateChecker.checkForUpdate(this@SettingsActivity)
-
-            if (updateInfo != null) {
-                showUpdateDialog(updateInfo)
-            } else {
-                Toast.makeText(
+            when (val result = UpdateChecker.check(this@SettingsActivity)) {
+                is UpdateChecker.CheckResult.Available -> showUpdateDialog(result.info)
+                is UpdateChecker.CheckResult.UpToDate -> Toast.makeText(
                     this@SettingsActivity,
                     "You're running the latest version!",
                     Toast.LENGTH_SHORT
+                ).show()
+                is UpdateChecker.CheckResult.Failed -> Toast.makeText(
+                    this@SettingsActivity,
+                    "Could not check for updates. ${result.reason}",
+                    Toast.LENGTH_LONG
                 ).show()
             }
 
