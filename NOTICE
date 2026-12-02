@@ -5,3 +5,4 @@ Third-party code:
 - Built on libadb-android, Conscrypt and sun-security-android (see app/build.gradle.kts).
 - Comic Neue font: SIL Open Font License 1.1 (see COMIC_NEUE_LICENSE.txt).
 - Icons: Iconsax, MIT (see ICONSAX_LICENSE.txt).
+- AutoPairService.kt follows the approach of the pairing accessibility service in Shizuku-Next (Apache License 2.0).

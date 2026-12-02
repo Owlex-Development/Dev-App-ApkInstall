@@ -54,6 +54,16 @@
             android:visibility="gone" />
 
         <Button
+            style="@style/Widget.App.Button.Outlined"
+            android:id="@+id/autoPairButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/btn_auto_pair"
+            android:minWidth="200dp"
+            android:layout_marginTop="16dp"
+            android:visibility="gone" />
+
+        <Button
             android:id="@+id/selectApkButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

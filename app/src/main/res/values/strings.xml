@@ -17,4 +17,11 @@
     <string name="install_failed">❌ Install failed: %s</string>
     <string name="unsupported_title">Can\'t install this file</string>
     <string name="error_no_apk">No file provided</string>
+    <string name="auto_pair_label">Owlex ApkInstall auto-pairing</string>
+    <string name="auto_pair_description">Lets Owlex ApkInstall read the wireless debugging pairing code in the Settings app and pair by itself. It only looks at Settings, and switches itself off once pairing is done.</string>
+    <string name="auto_pair_not_found">Could not find the pairing screen in Settings. Pair with the notification instead.</string>
+    <string name="auto_pair_no_port">Could not find the pairing port. Try again.</string>
+    <string name="auto_pair_failed">Pairing failed. Try again.</string>
+    <string name="auto_pair_done">Paired</string>
+    <string name="btn_auto_pair">Pair automatically</string>
 </resources>

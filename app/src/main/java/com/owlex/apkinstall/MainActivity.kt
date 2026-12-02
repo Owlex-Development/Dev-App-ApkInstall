@@ -10,6 +10,7 @@ import android.view.MenuItem
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
@@ -25,6 +26,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var refreshButton: Button
     private lateinit var testConnectionButton: Button
     private lateinit var selectApkButton: Button
+    private lateinit var autoPairButton: Button
 
     private val selectApkLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
@@ -46,6 +48,11 @@ class MainActivity : AppCompatActivity() {
         refreshButton = findViewById(R.id.refreshButton)
         testConnectionButton = findViewById(R.id.testConnectionButton)
         selectApkButton = findViewById(R.id.selectApkButton)
+        autoPairButton = findViewById(R.id.autoPairButton)
+
+        autoPairButton.setOnClickListener {
+            startAutoPairing()
+        }
 
         refreshButton.setOnClickListener {
             checkStatus()
@@ -181,6 +188,7 @@ class MainActivity : AppCompatActivity() {
         testConnectionButton.visibility = Button.GONE
         refreshButton.visibility = Button.GONE
         selectApkButton.visibility = Button.VISIBLE
+        autoPairButton.visibility = Button.GONE
     }
 
     private fun showSetupChecklist(devModeEnabled: Boolean, notificationPermission: Boolean) {
@@ -258,6 +266,30 @@ class MainActivity : AppCompatActivity() {
 
         testConnectionButton.visibility = Button.GONE
         selectApkButton.visibility = Button.GONE
+        autoPairButton.visibility = if (devModeEnabled) Button.VISIBLE else Button.GONE
+    }
+
+    /**
+     * Pairs without typing the code. The first time, the user has to switch the accessibility
+     * service on once; after ApkInstall has WRITE_SECURE_SETTINGS it switches it on itself.
+     */
+    private fun startAutoPairing() {
+        if (!AutoPairing.isServiceEnabled(this) && !AutoPairing.tryEnableService(this)) {
+            AlertDialog.Builder(this)
+                .setTitle("Allow automatic pairing")
+                .setMessage(
+                    "Turn on \"${getString(R.string.auto_pair_label)}\" in Accessibility settings, " +
+                        "then come back and tap \"Pair automatically\" again.\n\n" +
+                        "It only looks at the Settings app, and switches itself off after pairing.\n\n" +
+                        "If the switch is greyed out: App info → ⋮ → Allow restricted settings."
+                )
+                .setPositiveButton("Open Accessibility") { _, _ -> AutoPairing.openAccessibilitySettings(this) }
+                .setNegativeButton("Cancel", null)
+                .show()
+            return
+        }
+
+        lifecycleScope.launch { AutoPairing.start(this@MainActivity) }
     }
 
     private fun stopPairingService() {

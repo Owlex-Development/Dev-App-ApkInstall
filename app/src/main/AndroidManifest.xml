@@ -17,6 +17,10 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
+    <queries>
+        <package android:name="com.android.settings" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -135,6 +139,20 @@
         <service
             android:name=".PairingInputService"
             android:exported="false" />
+
+        <!-- Auto-pairing: reads the pairing code out of the Settings dialog -->
+        <service
+            android:name=".AutoPairService"
+            android:label="@string/auto_pair_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/auto_pair_service_config" />
+        </service>
 
         <!-- Pairing Input Receiver -->
         <receiver
