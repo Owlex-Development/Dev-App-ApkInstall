@@ -15,11 +15,11 @@ Android app that installs APK files on the device it runs on, using a local wire
 ```
 
 The APKs are written to `app/build/outputs/apk/debug/`.
-Every push to `main` is also built by GitHub Actions (see the Actions tab); the APKs are attached to each run as artifacts.
+Every push to `main` builds and publishes a signed GitHub release (`v1.0.<run number>`); pull requests build debug APKs.
 
 ## Release
 
-Pushing a tag such as `v0.0.6` runs the release workflow. It needs these repository secrets:
+The release workflow needs these repository secrets:
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 
 ## License

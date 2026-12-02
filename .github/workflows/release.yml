@@ -1,9 +1,18 @@
 name: Release
 
+# Every push to main builds a signed release APK set and publishes it as a GitHub release.
+# The workflow creates the tag itself, so nothing has to push a tag.
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,51 +22,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  version:
+  release:
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.resolve.outputs.version }}
-      versionCode: ${{ steps.resolve.outputs.versionCode }}
     steps:
-      - name: Resolve version from the release tag
-        id: resolve
-        env:
-          TAG: ${{ github.ref_name }}
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: version
         run: |
           set -euo pipefail
-          if [[ ! "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "Tag '${TAG}' is not a vMAJOR.MINOR.PATCH release tag." >&2
-            exit 1
-          fi
-          major="${BASH_REMATCH[1]}"
-          minor="${BASH_REMATCH[2]}"
-          patch="${BASH_REMATCH[3]}"
-          # Derived from the version itself so it only ever grows and never has to be
-          # remembered. The scheme this replaces counted tags, which had already drifted
-          # a version behind; 0.0.13 lands on 13, safely above the 11 last shipped.
-          code=$(( major * 10000 + minor * 100 + patch ))
-          echo "version=${major}.${minor}.${patch}" >> "$GITHUB_OUTPUT"
-          echo "versionCode=${code}" >> "$GITHUB_OUTPUT"
-          echo "Releasing ${TAG} as versionCode ${code}"
-
-  build:
-    needs: version
-    runs-on: ubuntu-latest
-    steps:
-      # The release build comes from the tag itself, not from whatever main has
-      # moved on to since.
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-          fetch-depth: 1
+          # 1.0.<run number>: it only ever grows, so the in-app updater always sees it as newer.
+          patch="${{ github.run_number }}"
+          echo "version=1.0.${patch}" >> "$GITHUB_OUTPUT"
+          echo "versionCode=$(( 10000 + patch ))" >> "$GITHUB_OUTPUT"
 
       - name: Align version for build
         run: |
           set -euo pipefail
-          version="${{ needs.version.outputs.version }}"
-          code="${{ needs.version.outputs.versionCode }}"
-          sed -i -E "s/(versionName\s*=\s*)\"[^\"]+\"/\1\"${version}\"/" app/build.gradle.kts
-          sed -i -E "s/(versionCode\s*=\s*)[0-9]+/\1${code}/" app/build.gradle.kts
+          sed -i -E "s/(versionName\s*=\s*)\"[^\"]+\"/\1\"${{ steps.version.outputs.version }}\"/" app/build.gradle.kts
+          sed -i -E "s/(versionCode\s*=\s*)[0-9]+/\1${{ steps.version.outputs.versionCode }}/" app/build.gradle.kts
           grep -E 'versionName|versionCode' app/build.gradle.kts
 
       - uses: actions/setup-java@v4
@@ -76,52 +59,52 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          if [ -n "${KEYSTORE_BASE64:-}" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > app/apkinstall-release.keystore
-          else
-            # No signing secrets configured: sign with a throw-away key so the build can
-            # still be installed. Updates over a previous release will be refused by
-            # Android until the four ANDROID_* secrets are added.
-            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; signing with a temporary key"
-            STORE_PASSWORD="$(openssl rand -hex 16)"
-            KEY_PASSWORD="$STORE_PASSWORD"
-            KEY_ALIAS="temporary"
-            keytool -genkeypair -keystore app/apkinstall-release.keystore \
-              -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
-              -dname "CN=Owlex ApkInstall"
-          fi
-          cat > keystore.properties <<EOF
+          # A release signed with the wrong key can never be updated in place, so a missing
+          # secret stops the release instead of publishing one.
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error title=Signing secret missing::Add the repository secret for ${name} (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)."
+              exit 1
+            fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > app/apkinstall-release.keystore
+          cat > keystore.properties <<EOP
           storeFile=apkinstall-release.keystore
           storePassword=${STORE_PASSWORD}
           keyAlias=${KEY_ALIAS}
           keyPassword=${KEY_PASSWORD}
-          EOF
+          EOP
 
-      - name: Build release APK
-        run: ./gradlew --no-daemon assembleRelease
+      - name: Unit tests and release build
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease 2>&1 | tee build.log
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          t = open('build.log', errors='replace').read() if __import__('os').path.exists('build.log') else ''
+          keys = ('e: ', 'error:', 'What went wrong', 'Execution failed')
+          lines = [l for l in t.splitlines() if any(k in l for k in keys)]
+          print('::error title=Build errors::' + '%0A'.join(l[:300] for l in lines[:40]))
+          PY
 
       - name: Stage APKs with release names
         run: |
           set -euo pipefail
           mkdir -p release
-          # One APK per ABI plus the universal fallback. UpdateChecker.selectAsset()
-          # matches on the trailing -<abi>.apk, so the suffix here is load-bearing:
-          # renaming these silently breaks in-app updates.
-          # A commit that predates the ABI split emits a single app-release.apk instead,
-          # which carries every ABI and so is the universal one by definition. Kept so
-          # that tagging an older commit degrades gracefully rather than failing here.
+          # UpdateChecker.selectAsset() matches on the trailing -<abi>.apk, so this naming
+          # is what in-app updates depend on.
           shopt -s nullglob
           staged=0
           for src in app/build/outputs/apk/release/app-*-release.apk \
                      app/build/outputs/apk/release/app-release.apk; do
-            # app-release.apk is a literal, not a pattern, so nullglob does not drop it
-            # when the build did produce splits.
             [ -f "$src" ] || continue
             case "$src" in *-unsigned*) continue;; esac
             abi=$(basename "$src"); abi=${abi#app-}; abi=${abi%release.apk}
             abi=${abi%-}; abi=${abi:-universal}
-            cp "$src" "release/apkinstall-${{ needs.version.outputs.version }}-${abi}.apk"
+            cp "$src" "release/apkinstall-${{ steps.version.outputs.version }}-${abi}.apk"
             staged=$((staged + 1))
           done
           if [ "$staged" -eq 0 ]; then
@@ -130,34 +113,15 @@ jobs:
           fi
           ls -la release/
 
-      - uses: actions/upload-artifact@v4
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
         with:
-          name: apk
-          path: release/*.apk
-          retention-days: 7
-          if-no-files-found: error
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: v${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          files: release/apkinstall-${{ steps.version.outputs.version }}-*.apk
 
       - name: Clean up signing material
         if: always()
         run: rm -f app/apkinstall-release.keystore keystore.properties
-
-  release:
-    needs: [version, build]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download APKs
-        uses: actions/download-artifact@v4
-        with:
-          name: apk
-          path: release
-
-      - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          # The tag already exists and already points at the right commit, so there is
-          # nothing left to place — this only attaches the build to it.
-          tag_name: ${{ github.ref_name }}
-          name: ${{ github.ref_name }}
-          generate_release_notes: true
-          files: |
-            release/apkinstall-${{ needs.version.outputs.version }}-*.apk
