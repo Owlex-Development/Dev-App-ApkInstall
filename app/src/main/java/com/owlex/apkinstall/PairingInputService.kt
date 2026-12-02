@@ -8,7 +8,6 @@ import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
-import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
@@ -48,7 +47,7 @@ class PairingInputService : Service() {
         get() = getSystemService(NotificationManager::class.java)
 
     private val observer = Observer<Int> { port ->
-        Log.i(TAG, "Pairing service port: $port")
+        AppLog.i(TAG, "Pairing service port: $port")
         // AdbMdns reports a lost service as -1; only a live port is actionable.
         if (port <= 0) return@Observer
         if (state == State.PAIRING) return@Observer
@@ -69,7 +68,7 @@ class PairingInputService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Log.d(TAG, "onStartCommand: ${intent?.action}")
+        AppLog.d(TAG, "onStartCommand: ${intent?.action}")
 
         // Re-asserted on every start so a delivery via startForegroundService always
         // satisfies the five-second startForeground contract, whichever path got here.
@@ -106,14 +105,14 @@ class PairingInputService : Service() {
         idleTimeoutJob?.cancel()
         idleTimeoutJob = serviceScope.launch {
             delay(IDLE_TIMEOUT_MS)
-            Log.i(TAG, "No pairing code entered within the idle window; stopping")
+            AppLog.i(TAG, "No pairing code entered within the idle window; stopping")
             stopSelf()
         }
     }
 
     private fun submitCode(code: String, port: Int) {
         if (pairingJob?.isActive == true) {
-            Log.d(TAG, "Ignoring code submission; a pairing attempt is already running")
+            AppLog.d(TAG, "Ignoring code submission; a pairing attempt is already running")
             return
         }
 
@@ -148,7 +147,7 @@ class PairingInputService : Service() {
                 }
                 .onFailure { error ->
                     val message = error.message ?: "Pairing failed."
-                    Log.w(TAG, "Pairing failed: $message", error)
+                    AppLog.w(TAG, "Pairing failed: $message", error)
 
                     // Stay up so the user can retry with a fresh code — but back under
                     // the idle timeout, so a walk-away still tears everything down.
@@ -170,7 +169,7 @@ class PairingInputService : Service() {
         try {
             startActivity(mainActivityIntent())
         } catch (e: Exception) {
-            Log.w(TAG, "Could not bring the app to the foreground", e)
+            AppLog.w(TAG, "Could not bring the app to the foreground", e)
         }
     }
 

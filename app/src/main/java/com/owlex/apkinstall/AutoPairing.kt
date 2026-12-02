@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import android.util.Log
 
 /**
  * Entry points for pairing without typing the code.
@@ -41,14 +40,14 @@ object AutoPairing {
         return runCatching {
             Settings.Secure.putString(context.contentResolver, SERVICES, (current + ours).joinToString(":"))
             Settings.Secure.putInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
-        }.onFailure { Log.w(TAG, "Could not enable the pairing service", it) }
+        }.onFailure { AppLog.w(TAG, "Could not enable the pairing service", it) }
             .getOrDefault(false) && isServiceEnabled(context)
     }
 
     fun openAccessibilitySettings(context: Context) {
         val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }
-            .onFailure { Log.w(TAG, "Could not open Accessibility settings", it) }
+            .onFailure { AppLog.w(TAG, "Could not open Accessibility settings", it) }
     }
 
     /**
@@ -61,7 +60,7 @@ object AutoPairing {
         val intent = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }
-            .onFailure { Log.w(TAG, "Could not open Developer options", it) }
+            .onFailure { AppLog.w(TAG, "Could not open Developer options", it) }
         AutoPairService.drive()
     }
 }

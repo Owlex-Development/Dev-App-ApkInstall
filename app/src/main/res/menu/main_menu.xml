@@ -9,4 +9,9 @@
         app:iconTint="@color/ink"
         app:showAsAction="always" />
 
+    <item
+        android:id="@+id/action_log"
+        android:title="Log"
+        app:showAsAction="never" />
+
 </menu>

@@ -2,7 +2,6 @@ package com.owlex.apkinstall
 
 import android.content.Context
 import android.os.Build
-import android.util.Log
 import org.json.JSONObject
 import java.io.Closeable
 import java.io.File
@@ -52,7 +51,7 @@ object PackageBundle {
             try {
                 zip?.close()
             } catch (e: Exception) {
-                Log.w(TAG, "Failed to close archive", e)
+                AppLog.w(TAG, "Failed to close archive", e)
             }
         }
     }
@@ -108,7 +107,7 @@ object PackageBundle {
         val zip = try {
             ZipFile(staged)
         } catch (e: Exception) {
-            Log.w(TAG, "Not a ZIP archive", e)
+            AppLog.w(TAG, "Not a ZIP archive", e)
             throw UnsupportedException("\"$displayName\" isn't a readable APK or app bundle.")
         }
 
@@ -158,7 +157,7 @@ object PackageBundle {
                 try {
                     zip.close()
                 } catch (e: Exception) {
-                    Log.w(TAG, "Failed to close archive", e)
+                    AppLog.w(TAG, "Failed to close archive", e)
                 }
             }
         }
@@ -308,7 +307,7 @@ object PackageBundle {
                 ?: packageFromObbName(fileName)
                 ?: declaredPackage
             if (packageName == null) {
-                Log.w(TAG, "Skipping ${entry.name}: cannot tell which package it belongs to")
+                AppLog.w(TAG, "Skipping ${entry.name}: cannot tell which package it belongs to")
                 null
             } else {
                 Obb(packageName, fileName, sourceOf(zip, entry))
@@ -337,7 +336,7 @@ object PackageBundle {
                 ?.let { json.getString(it) }
                 ?.takeIf { it.isNotBlank() }
         } catch (e: Exception) {
-            Log.w(TAG, "Could not read ${metadata.name}", e)
+            AppLog.w(TAG, "Could not read ${metadata.name}", e)
             null
         }
     }

@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Settings
-import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -36,7 +35,7 @@ object WirelessDebugging {
         return try {
             Settings.Global.getInt(context.contentResolver, ADB_WIFI_ENABLED, 0) == 1
         } catch (e: Exception) {
-            Log.w(TAG, "Could not read $ADB_WIFI_ENABLED", e)
+            AppLog.w(TAG, "Could not read $ADB_WIFI_ENABLED", e)
             false
         }
     }
@@ -58,14 +57,14 @@ object WirelessDebugging {
     suspend fun enable(context: Context): Boolean = withContext(Dispatchers.IO) {
         if (isEnabled(context)) return@withContext true
         if (!canToggle(context)) {
-            Log.d(TAG, "Cannot enable wireless debugging: WRITE_SECURE_SETTINGS not held")
+            AppLog.d(TAG, "Cannot enable wireless debugging: WRITE_SECURE_SETTINGS not held")
             return@withContext false
         }
 
         try {
             Settings.Global.putInt(context.contentResolver, ADB_WIFI_ENABLED, 1)
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to write $ADB_WIFI_ENABLED", e)
+            AppLog.w(TAG, "Failed to write $ADB_WIFI_ENABLED", e)
             return@withContext false
         }
 
@@ -77,7 +76,7 @@ object WirelessDebugging {
             waited += POLL_INTERVAL_MS
         }
 
-        Log.w(TAG, "Wireless debugging did not come on after writing the setting")
+        AppLog.w(TAG, "Wireless debugging did not come on after writing the setting")
         false
     }
 
@@ -93,15 +92,15 @@ object WirelessDebugging {
         val command = "pm grant ${context.packageName} ${Manifest.permission.WRITE_SECURE_SETTINGS}"
         AdbInstaller.runShellCommand(context, command)
             .onSuccess { output ->
-                if (output.isNotEmpty()) Log.d(TAG, "pm grant said: $output")
+                if (output.isNotEmpty()) AppLog.d(TAG, "pm grant said: $output")
             }
             .onFailure { error ->
-                Log.w(TAG, "Could not run pm grant", error)
+                AppLog.w(TAG, "Could not run pm grant", error)
             }
 
         // `pm grant` prints nothing on success, so ask the package manager directly.
         val granted = canToggle(context)
-        Log.d(TAG, "WRITE_SECURE_SETTINGS granted: $granted")
+        AppLog.d(TAG, "WRITE_SECURE_SETTINGS granted: $granted")
         return granted
     }
 }

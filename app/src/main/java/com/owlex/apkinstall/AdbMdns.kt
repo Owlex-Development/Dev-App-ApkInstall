@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
-import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.Observer
 import java.io.IOException
@@ -44,7 +43,7 @@ class AdbMdns(
         try {
             nsdManager.stopServiceDiscovery(listener)
         } catch (e: IllegalArgumentException) {
-            Log.w(TAG, "Discovery listener was already unregistered", e)
+            AppLog.w(TAG, "Discovery listener was already unregistered", e)
         }
     }
 
@@ -95,33 +94,33 @@ class AdbMdns(
 
     internal class DiscoveryListener(private val adbMdns: AdbMdns) : NsdManager.DiscoveryListener {
         override fun onDiscoveryStarted(serviceType: String) {
-            Log.v(TAG, "onDiscoveryStarted: $serviceType")
+            AppLog.v(TAG, "onDiscoveryStarted: $serviceType")
 
             adbMdns.onDiscoveryStart()
         }
 
         override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-            Log.v(TAG, "onStartDiscoveryFailed: $serviceType, $errorCode")
+            AppLog.v(TAG, "onStartDiscoveryFailed: $serviceType, $errorCode")
         }
 
         override fun onDiscoveryStopped(serviceType: String) {
-            Log.v(TAG, "onDiscoveryStopped: $serviceType")
+            AppLog.v(TAG, "onDiscoveryStopped: $serviceType")
 
             adbMdns.onDiscoveryStop()
         }
 
         override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
-            Log.v(TAG, "onStopDiscoveryFailed: $serviceType, $errorCode")
+            AppLog.v(TAG, "onStopDiscoveryFailed: $serviceType, $errorCode")
         }
 
         override fun onServiceFound(serviceInfo: NsdServiceInfo) {
-            Log.v(TAG, "onServiceFound: ${serviceInfo.serviceName}")
+            AppLog.v(TAG, "onServiceFound: ${serviceInfo.serviceName}")
 
             adbMdns.onServiceFound(serviceInfo)
         }
 
         override fun onServiceLost(serviceInfo: NsdServiceInfo) {
-            Log.v(TAG, "onServiceLost: ${serviceInfo.serviceName}")
+            AppLog.v(TAG, "onServiceLost: ${serviceInfo.serviceName}")
 
             adbMdns.onServiceLost(serviceInfo)
         }

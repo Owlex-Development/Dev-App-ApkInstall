@@ -3,7 +3,6 @@ package com.owlex.apkinstall
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import android.widget.Toast
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
@@ -54,7 +53,7 @@ class PairingInputReceiver : BroadcastReceiver() {
     }
 
     private fun handleCancel(context: Context) {
-        Log.i(TAG, "Pairing cancelled from the notification")
+        AppLog.i(TAG, "Pairing cancelled from the notification")
         context.stopService(Intent(context, PairingInputService::class.java))
     }
 

@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
-import android.util.Log
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
@@ -57,7 +56,7 @@ object NetworkUtils {
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error getting local IP address", e)
+            AppLog.e(TAG, "Error getting local IP address", e)
         }
 
         return null

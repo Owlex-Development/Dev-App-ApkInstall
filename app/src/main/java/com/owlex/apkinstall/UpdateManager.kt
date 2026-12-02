@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
-import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -37,27 +36,27 @@ object UpdateManager {
         onProgress: ((Int) -> Unit)? = null
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
-            Log.d(TAG, "Starting download from: $downloadUrl")
+            AppLog.d(TAG, "Starting download from: $downloadUrl")
 
             // Download the APK
             val apkFile = downloadApk(context, downloadUrl, versionName, onProgress)
 
             // Install the APK via ADB (same method used for regular installs)
-            Log.d(TAG, "Installing update via ADB: ${apkFile.absolutePath}")
+            AppLog.d(TAG, "Installing update via ADB: ${apkFile.absolutePath}")
             val installResult = AdbInstaller.install(context, apkFile.absolutePath)
 
             installResult.onSuccess { message ->
-                Log.d(TAG, "Update installation started: $message")
-                Log.d(TAG, "App will be killed and restarted with new version")
+                AppLog.d(TAG, "Update installation started: $message")
+                AppLog.d(TAG, "App will be killed and restarted with new version")
             }
 
             installResult.onFailure { error ->
-                Log.e(TAG, "Update installation failed: ${error.message}")
+                AppLog.e(TAG, "Update installation failed: ${error.message}")
             }
 
             installResult
         } catch (e: Exception) {
-            Log.e(TAG, "Error downloading/installing update", e)
+            AppLog.e(TAG, "Error downloading/installing update", e)
             Result.failure(e)
         }
     }
@@ -84,7 +83,7 @@ object UpdateManager {
         connection.readTimeout = 30000
 
         val totalBytes = connection.contentLength
-        Log.d(TAG, "Download size: ${totalBytes / 1024 / 1024} MB")
+        AppLog.d(TAG, "Download size: ${totalBytes / 1024 / 1024} MB")
 
         connection.inputStream.use { input ->
             FileOutputStream(outputFile).use { output ->
@@ -110,7 +109,7 @@ object UpdateManager {
             }
         }
 
-        Log.d(TAG, "Download complete: ${outputFile.absolutePath}")
+        AppLog.d(TAG, "Download complete: ${outputFile.absolutePath}")
         outputFile
     }
 

@@ -2,7 +2,6 @@ package com.owlex.apkinstall
 
 import android.content.Context
 import android.os.Build
-import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -36,7 +35,7 @@ object UpdateChecker {
         try {
             val currentVersionName = getCurrentVersionName(context)
 
-            Log.d(TAG, "Checking for updates. Current version: $currentVersionName")
+            AppLog.d(TAG, "Checking for updates. Current version: $currentVersionName")
 
             val url = URL(GITHUB_API_URL)
             val connection = url.openConnection() as HttpURLConnection
@@ -50,7 +49,7 @@ object UpdateChecker {
 
             val responseCode = connection.responseCode
             if (responseCode != HttpURLConnection.HTTP_OK) {
-                Log.e(TAG, "Failed to check for updates. Response code: $responseCode")
+                AppLog.e(TAG, "Failed to check for updates. Response code: $responseCode")
                 return@withContext null
             }
 
@@ -61,7 +60,7 @@ object UpdateChecker {
             val json = JSONObject(response)
             val latestVersionName = json.getString("tag_name").removePrefix("v")
 
-            Log.d(TAG, "Latest version on GitHub: $latestVersionName")
+            AppLog.d(TAG, "Latest version on GitHub: $latestVersionName")
 
             // Find the APK download URL from assets
             val assets = json.getJSONArray("assets")
@@ -81,7 +80,7 @@ object UpdateChecker {
                 ?.let { urlsByName[it] }
 
             if (apkUrl == null) {
-                Log.e(TAG, "No APK file found in latest release")
+                AppLog.e(TAG, "No APK file found in latest release")
                 return@withContext null
             }
 
@@ -92,7 +91,7 @@ object UpdateChecker {
                 val releaseNotes = json.optString("body", "No release notes available")
                 val publishedAt = json.optString("published_at", "")
 
-                Log.d(TAG, "Update available! $currentVersionName -> $latestVersionName")
+                AppLog.d(TAG, "Update available! $currentVersionName -> $latestVersionName")
 
                 return@withContext UpdateInfo(
                     versionName = latestVersionName,
@@ -101,12 +100,12 @@ object UpdateChecker {
                     publishedAt = publishedAt
                 )
             } else {
-                Log.d(TAG, "App is up to date")
+                AppLog.d(TAG, "App is up to date")
                 return@withContext null
             }
 
         } catch (e: Exception) {
-            Log.e(TAG, "Error checking for updates", e)
+            AppLog.e(TAG, "Error checking for updates", e)
             return@withContext null
         }
     }

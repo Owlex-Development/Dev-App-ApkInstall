@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
@@ -118,7 +117,7 @@ class AutoPairService : AccessibilityService() {
             if (++driveAttempts < DRIVE_ATTEMPTS) {
                 handler.postDelayed(this, DRIVE_INTERVAL_MS)
             } else {
-                Log.w(TAG, "No pairing row found in Settings after $DRIVE_ATTEMPTS attempts")
+                AppLog.w(TAG, "No pairing row found in Settings after $DRIVE_ATTEMPTS attempts")
                 toast(getString(R.string.auto_pair_not_found))
                 driveRequested = false
             }
@@ -272,7 +271,7 @@ class AutoPairService : AccessibilityService() {
             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         )
         runCatching { startActivity(intent) }
-            .onFailure { Log.w(TAG, "Could not bring the app back", it) }
+            .onFailure { AppLog.w(TAG, "Could not bring the app back", it) }
 
         // Nothing left to read or tap in Settings.
         disableSelf()
@@ -280,7 +279,7 @@ class AutoPairService : AccessibilityService() {
 
     private fun fail(message: String) {
         pairing = false
-        Log.w(TAG, "Auto pairing failed: $message")
+        AppLog.w(TAG, "Auto pairing failed: $message")
         toast(message)
     }
 

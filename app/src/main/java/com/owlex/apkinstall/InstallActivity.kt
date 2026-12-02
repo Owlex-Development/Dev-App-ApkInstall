@@ -8,7 +8,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.provider.Settings
-import android.util.Log
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -178,7 +177,7 @@ class InstallActivity : AppCompatActivity() {
 
     private suspend fun installSplits(payload: PackageBundle.Payload.Split) {
         if (payload.dropped.isNotEmpty()) {
-            Log.i(TAG, "Skipping splits this device doesn't need: ${payload.dropped.joinToString(", ")}")
+            AppLog.i(TAG, "Skipping splits this device doesn't need: ${payload.dropped.joinToString(", ")}")
         }
 
         val total = payload.apks.size + payload.dropped.size
