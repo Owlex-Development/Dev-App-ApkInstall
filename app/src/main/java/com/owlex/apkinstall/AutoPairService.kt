@@ -43,6 +43,7 @@ class AutoPairService : AccessibilityService() {
     private var wirelessOpened = false
     private var lastClickTarget: String? = null
     private var lastClickAt = 0L
+    private var lastDialogShape: String = ""
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -207,7 +208,10 @@ class AutoPairService : AccessibilityService() {
         val titles = SettingsStrings.pairingDialog(this)
         if (texts.none { text -> titles.any { text.contains(it, ignoreCase = true) } }) return null
 
-        val code = texts.firstNotNullOfOrNull { pairingCode(it) } ?: return null
+        val code = texts.firstNotNullOfOrNull { exactCode(it) }
+            ?: texts.firstNotNullOfOrNull { pairingCode(it) }
+            ?: return null
+        lastDialogShape = texts.joinToString(" | ") { maskDigits(it) }
         val port = texts.asSequence()
             .mapNotNull { HOST_PORT_REGEX.find(it) }
             .firstOrNull()?.groupValues?.get(2)?.toIntOrNull()
@@ -220,6 +224,13 @@ class AutoPairService : AccessibilityService() {
         for (index in 0 until node.childCount) node.getChild(index)?.let { collectText(it, out) }
     }
 
+    /** A node whose whole text is the code, which is how the dialog draws it. */
+    private fun exactCode(text: String): String? =
+        EXACT_CODE_REGEX.matchEntire(text.trim())?.let { it.groupValues[1] + it.groupValues[2] }
+
+    /** The dialog's layout with every digit hidden, so the log shows its shape and not the code. */
+    private fun maskDigits(text: String): String = text.replace(Regex("""\d"""), "#")
+
     private fun pairingCode(text: String): String? {
         CODE_REGEX.find(text)?.let { return it.value }
         SPACED_CODE_REGEX.find(text)?.let { return it.groupValues[1] + it.groupValues[2] }
@@ -228,10 +239,12 @@ class AutoPairService : AccessibilityService() {
 
     private fun pair(dialog: PairingDialog) {
         pairing = true
+        AppLog.i(TAG, "Pairing dialog read; shape: $lastDialogShape; port in dialog: ${dialog.port}")
         scope.launch {
             // Android 17's dialog does not print the address, so the port is looked up the way
             // the notification flow does it.
             val port = dialog.port ?: discoverPairingPort()
+            AppLog.i(TAG, "Pairing with port $port (${if (dialog.port != null) "from the dialog" else "from mDNS"})")
             if (port == null) {
                 fail(getString(R.string.auto_pair_no_port))
                 return@launch
@@ -317,6 +330,7 @@ class AutoPairService : AccessibilityService() {
         private const val DISCOVERY_TIMEOUT_MS = 8_000L
 
         private val CODE_REGEX = Regex("""(?<!\d)\d{6}(?!\d)""")
+        private val EXACT_CODE_REGEX = Regex("""(\d{3})[ -]?(\d{3})""")
         private val SPACED_CODE_REGEX = Regex("""(?<!\d)(\d{3})[ -]?(\d{3})(?!\d)""")
         private val HOST_PORT_REGEX = Regex("""(\d{1,3}(?:\.\d{1,3}){3})\s*:\s*(\d{2,5})""")
 

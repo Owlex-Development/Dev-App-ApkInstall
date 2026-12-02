@@ -22,6 +22,7 @@ object AdbInstaller {
 
     /** A real pairing handshake completes in well under a second on the loopback. */
     private const val PAIRING_TIMEOUT_MS = 20_000L
+    private const val TAG = "AdbInstaller"
 
     private const val RETRY_HINT =
         "Tap \"Pair device with pairing code\" again for a fresh code, then reply with the new one."
@@ -123,6 +124,8 @@ object AdbInstaller {
         }
 
         val targetIp = getTargetIp(context)
+        AppLog.i(TAG, "Pairing: target=$targetIp port=$pairingPort")
+        val startedAt = System.currentTimeMillis()
 
         // Deliberately not a child of the caller's job. Cancelling a coroutine cannot
         // interrupt a thread parked in a blocking socket read, so on timeout the only
@@ -147,6 +150,8 @@ object AdbInstaller {
             return Result.failure(Exception("Pairing failed. $RETRY_HINT", e))
         }
 
+        AppLog.i(TAG, "Pairing finished after ${System.currentTimeMillis() - startedAt} ms: " +
+            (paired?.toString() ?: "timed out"))
         return when (paired) {
             // pair() reports a rejected code by returning false rather than throwing;
             // ignoring the return value used to report a bad code as a success.
