@@ -18,6 +18,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private lateinit var autoUpdateSwitch: MaterialSwitch
     private lateinit var useDeviceIpSwitch: MaterialSwitch
+    private lateinit var autoPairSwitch: MaterialSwitch
     private lateinit var customIpLayout: TextInputLayout
     private lateinit var customIpInput: TextInputEditText
     private lateinit var deviceIpLabel: TextView
@@ -43,6 +44,8 @@ class SettingsActivity : AppCompatActivity() {
     private fun initViews() {
         autoUpdateSwitch = findViewById(R.id.autoUpdateSwitch)
         useDeviceIpSwitch = findViewById(R.id.useDeviceIpSwitch)
+        autoPairSwitch = findViewById(R.id.autoPairSwitch)
+        autoPairSwitch.isChecked = SettingsManager.isAutoPairEnabled(this)
         customIpLayout = findViewById(R.id.customIpLayout)
         customIpInput = findViewById(R.id.customIpInput)
         deviceIpLabel = findViewById(R.id.deviceIpLabel)
@@ -166,6 +169,8 @@ class SettingsActivity : AppCompatActivity() {
 
         // Save auto-update setting
         SettingsManager.setAutoUpdateEnabled(this, autoUpdateSwitch.isChecked)
+
+        SettingsManager.setAutoPairEnabled(this, autoPairSwitch.isChecked)
 
         // Save IP settings
         SettingsManager.setShouldUseDeviceIp(this, useDeviceIpSwitch.isChecked)

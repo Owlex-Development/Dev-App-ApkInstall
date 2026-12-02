@@ -27,6 +27,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var testConnectionButton: Button
     private lateinit var selectApkButton: Button
     private lateinit var autoPairButton: Button
+    private var autoPairTried = false
 
     private val selectApkLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
@@ -154,6 +155,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 else -> {
                     showSetupChecklist(isDeveloperModeEnabled, hasNotificationPermission)
+                    maybeAutoPair(isDeveloperModeEnabled)
                 }
             }
         }
@@ -277,6 +279,19 @@ class MainActivity : AppCompatActivity() {
      * Pairs without typing the code. The first time, the user has to switch the accessibility
      * service on once; after ApkInstall has WRITE_SECURE_SETTINGS it switches it on itself.
      */
+    /**
+     * Starts automatic pairing by itself, once per app launch, when the setting is on and the
+     * accessibility service is already allowed. It never opens the permission dialog on its own.
+     */
+    private fun maybeAutoPair(devModeEnabled: Boolean) {
+        if (autoPairTried || !devModeEnabled) return
+        if (!SettingsManager.isAutoPairEnabled(this)) return
+        if (!AutoPairing.isServiceEnabled(this) && !AutoPairing.tryEnableService(this)) return
+        autoPairTried = true
+        AppLog.i("MainActivity", "Starting automatic pairing")
+        lifecycleScope.launch { AutoPairing.start(this@MainActivity) }
+    }
+
     private fun startAutoPairing() {
         if (!AutoPairing.isServiceEnabled(this) && !AutoPairing.tryEnableService(this)) {
             AlertDialog.Builder(this)

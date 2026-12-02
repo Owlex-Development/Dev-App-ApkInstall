@@ -37,6 +37,14 @@
             android:checked="true"
             android:paddingVertical="8dp" />
 
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/autoPairSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Pair automatically when the app opens"
+            android:checked="true"
+            android:paddingVertical="8dp" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

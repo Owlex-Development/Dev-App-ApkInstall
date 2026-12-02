@@ -14,6 +14,7 @@ object SettingsManager {
     private const val KEY_USE_DEVICE_IP = "use_device_ip"
     private const val KEY_CUSTOM_IP = "custom_ip"
     private const val KEY_HAS_PAIRED = "has_paired"
+    private const val KEY_AUTO_PAIR = "auto_pair_on_start"
 
     private fun getPrefs(context: Context): SharedPreferences {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -38,6 +39,14 @@ object SettingsManager {
 
     fun setHasPairedBefore(context: Context) {
         getPrefs(context).edit().putBoolean(KEY_HAS_PAIRED, true).apply()
+    }
+
+    /** Start automatic pairing on its own when the app opens unpaired. On by default. */
+    fun isAutoPairEnabled(context: Context): Boolean =
+        getPrefs(context).getBoolean(KEY_AUTO_PAIR, true)
+
+    fun setAutoPairEnabled(context: Context, enabled: Boolean) {
+        getPrefs(context).edit().putBoolean(KEY_AUTO_PAIR, enabled).apply()
     }
 
     // IP address settings
