@@ -94,8 +94,17 @@ class AutoPairService : AccessibilityService() {
             }
 
             val root = settingsRoot()
-            if (root != null) {
-                val pairRow = findText(root, SettingsStrings.pairWithCode(this@AutoPairService))
+            if (root == null) {
+                if (driveAttempts % 5 == 0) AppLog.i(TAG, "Attempt $driveAttempts: no Settings window visible")
+            } else {
+                val pairTexts = SettingsStrings.pairWithCode(this@AutoPairService)
+                val pairRow = findText(root, pairTexts) ?: findLoose(root, pairTexts)
+                if (pairRow == null && driveAttempts % 5 == 0) {
+                    val texts = mutableListOf<String>()
+                    collectText(root, texts)
+                    AppLog.i(TAG, "Attempt $driveAttempts (wirelessOpened=$wirelessOpened) screen: " +
+                        texts.joinToString(" | ") { maskDigits(it) }.take(700))
+                }
                 when {
                     pairRow != null -> if (clickRow(pairRow, "pair")) {
                         driveDone = true
@@ -103,8 +112,11 @@ class AutoPairService : AccessibilityService() {
                     }
                     wirelessOpened -> {
                         // On the Wireless debugging page without a pair row: wireless debugging is
-                        // off, or its "allow on this network" prompt is up.
-                        if (!acceptNetworkPrompt(root)) switchOnWirelessDebugging(root)
+                        // off, its "allow on this network" prompt is up, or the row is off screen.
+                        if (!acceptNetworkPrompt(root)) {
+                            switchOnWirelessDebugging(root)
+                            scrollPage(root)
+                        }
                     }
                     else -> {
                         val row = findText(root, SettingsStrings.wirelessDebugging(this@AutoPairService))
@@ -153,6 +165,20 @@ class AutoPairService : AccessibilityService() {
 
     private fun findText(node: AccessibilityNodeInfo, texts: Set<String>): AccessibilityNodeInfo? =
         findNode(node) { it.text?.toString() in texts && it.isVisibleToUser }
+
+    /** Same as [findText] but tolerant of extra words or case, for vendor-reworded rows. */
+    private fun findLoose(node: AccessibilityNodeInfo, texts: Set<String>): AccessibilityNodeInfo? =
+        findNode(node) { n ->
+            val t = n.text?.toString()
+            t != null && n.isVisibleToUser && texts.any { t.contains(it, ignoreCase = true) }
+        }
+
+    /** Scrolls the page one step, forward first and back when it is already at the end. */
+    private fun scrollPage(root: AccessibilityNodeInfo) {
+        val list = findNode(root) { it.isScrollable } ?: return
+        val moved = list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        if (!moved) list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+    }
 
     private fun findById(node: AccessibilityNodeInfo, id: String): AccessibilityNodeInfo? =
         findNode(node) { it.viewIdResourceName == id && it.isVisibleToUser }
